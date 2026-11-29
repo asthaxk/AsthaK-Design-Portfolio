@@ -8,6 +8,20 @@
 
   --font-sans: var(--font-karla), ui-sans-serif, system-ui, sans-serif;
   --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
+  --font-round: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-soft: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  /* Soft illustration style: everything is drawn with the same heavy outline
+     and filled with pastels, the way the reference sticker is. */
+  --color-outline: #2f2a28;
+  --color-butter: #fde68a;
+  --color-butter-deep: #f7d46b;
+  --color-blush: #f9a8d4;
+  --color-tangerine: #fb923c;
+  --color-mint: #86efac;
+  --color-mint-deep: #5fd98a;
+  --color-sky: #bae6fd;
+  --color-cream-soft: #fffaf0;
 
   /* Figma: Shadow/xs, Shadow/2xl */
   --shadow-xs-token: 0 1px 2px 0 rgb(16 24 40 / 0.05);
@@ -32,4 +46,36 @@
 body {
   background: #ffffff;
   color: var(--color-ink);
+}
+
+/* Soft style: the can bobs as it pours, and its drops fall and fade. */
+@keyframes softbob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-3deg);
+  }
+}
+
+@keyframes softdrop {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(96px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[softbob_2\.4s_ease-in-out_infinite\],
+  .animate-\[softdrop_1\.1s_linear_infinite\] {
+    animation: none;
+  }
 }
