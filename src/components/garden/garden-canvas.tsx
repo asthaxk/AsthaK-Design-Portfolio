@@ -90,10 +90,11 @@ const WATER_MS = 3600;
 const STEP_MS = 300;
 
 /**
- * She is drawn at a larger pixel than the plants, so she reads as a person
- * among the flowers rather than another thing growing out of the soil.
+ * Her pixel matches the plants'; the height comes from the taller 11x16 grid,
+ * which leaves 32px against a flower's 20px. Matching the pixel size is what
+ * keeps her in the same world as everything else on the plane.
  */
-const GARDENER_UNIT = 3;
+const GARDENER_UNIT = 2;
 
 type Gardener = {
   phase: "away" | "arriving" | "watering" | "leaving";
@@ -285,8 +286,8 @@ function drawGardener(g: Graphics, gardener: Gardener, now: number) {
   if (gardener.phase !== "watering") return;
 
   // Water falls from the spout toward the soil, each drop on its own cycle.
-  const spoutX = Math.round(x + (flip ? -1 : 1) * 11);
-  const spoutY = originY + 6 * GARDENER_UNIT;
+  const spoutX = Math.round(x + (flip ? -1 : 1) * 6 * GARDENER_UNIT);
+  const spoutY = originY + 11 * GARDENER_UNIT;
   const groundY = Math.round(yAt(gardener.t));
   for (let i = 0; i < 5; i++) {
     const cycle = (elapsed / 260 + i * 0.37) % 1;
