@@ -82,10 +82,18 @@ const GROW_MS = 450;
  * eye can predict. She walks in from the near edge, waters whatever is growing
  * at her chosen spot, then wanders off the way she came.
  */
-const VISIT_PERIOD_MS = 23000;
+const VISIT_PERIOD_MS = 31000;
 const FIRST_VISIT_MS = 9000;
-const WALK_MS = 2600;
-const WATER_MS = 3400;
+const WALK_MS = 5200;
+const WATER_MS = 3600;
+/** Milliseconds per footstep — slow enough to read as a stroll. */
+const STEP_MS = 300;
+
+/**
+ * She is drawn at a larger pixel than the plants, so she reads as a person
+ * among the flowers rather than another thing growing out of the soil.
+ */
+const GARDENER_UNIT = 3;
 
 type Gardener = {
   phase: "away" | "arriving" | "watering" | "leaving";
@@ -241,6 +249,7 @@ function drawFigure(
   originX: number,
   originY: number,
   flip: boolean,
+  unit: number,
 ) {
   for (let ry = 0; ry < item.h; ry++) {
     const line = item.rows[ry];
@@ -248,7 +257,7 @@ function drawFigure(
       const colour = item.palette[line[rx]];
       if (!colour) continue;
       const col = flip ? item.w - 1 - rx : rx;
-      g.rect(originX + col * UNIT, originY + ry * UNIT, UNIT, UNIT).fill(colour);
+      g.rect(originX + col * unit, originY + ry * unit, unit, unit).fill(colour);
     }
   }
 }
@@ -266,26 +275,29 @@ function drawGardener(g: Graphics, gardener: Gardener, now: number) {
     const progress = Math.min(1, elapsed / WALK_MS);
     x = gardener.fromX + (gardener.toX - gardener.fromX) * progress;
     // Alternate the two walk frames to suggest footsteps.
-    sprite = GARDENER_WALK[Math.floor(elapsed / 180) % 2];
+    sprite = GARDENER_WALK[Math.floor(elapsed / STEP_MS) % 2];
   }
 
-  const originX = Math.round(x - (sprite.w * UNIT) / 2);
-  const originY = Math.round(yAt(gardener.t) - sprite.h * UNIT);
-  drawFigure(g, sprite, originX, originY, flip);
+  const originX = Math.round(x - (sprite.w * GARDENER_UNIT) / 2);
+  const originY = Math.round(yAt(gardener.t) - sprite.h * GARDENER_UNIT);
+  drawFigure(g, sprite, originX, originY, flip, GARDENER_UNIT);
 
   if (gardener.phase !== "watering") return;
 
   // Water falls from the spout toward the soil, each drop on its own cycle.
-  const spoutX = Math.round(x + (flip ? -1 : 1) * 7);
-  const spoutY = originY + 6 * UNIT;
+  const spoutX = Math.round(x + (flip ? -1 : 1) * 11);
+  const spoutY = originY + 6 * GARDENER_UNIT;
   const groundY = Math.round(yAt(gardener.t));
   for (let i = 0; i < 5; i++) {
     const cycle = (elapsed / 260 + i * 0.37) % 1;
     const dropY = spoutY + (groundY - spoutY) * cycle;
     if (dropY >= groundY) continue;
-    g.rect(spoutX + (i % 2) * UNIT, Math.round(dropY), UNIT, UNIT).fill(
-      WATER_DROP,
-    );
+    g.rect(
+      spoutX + (i % 2) * GARDENER_UNIT,
+      Math.round(dropY),
+      GARDENER_UNIT,
+      GARDENER_UNIT,
+    ).fill(WATER_DROP);
   }
 }
 
@@ -605,8 +617,8 @@ export function GardenCanvas({
         // Stand on whichever side has room, facing the flowers.
         const fromLeft = best.x - edges.left > edges.right - best.x;
         gardener.t = best.t;
-        gardener.toX = best.x + (fromLeft ? -13 : 13);
-        gardener.fromX = fromLeft ? edges.left - 16 : edges.right + 16;
+        gardener.toX = best.x + (fromLeft ? -17 : 17);
+        gardener.fromX = fromLeft ? edges.left - 20 : edges.right + 20;
         gardener.flip = !fromLeft;
         gardener.phase = "arriving";
         gardener.startedAt = now;
