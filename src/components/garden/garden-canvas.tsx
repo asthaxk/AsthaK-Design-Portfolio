@@ -5,6 +5,9 @@ import { Application, Container, Graphics } from "pixi.js";
 import { breezeAt } from "./breeze";
 import {
   BUSHES,
+  GARDENER_WALK,
+  GARDENER_WATER,
+  WATER_DROP,
   FLOWERS,
   POTS,
   SPRITE_H,
@@ -72,6 +75,28 @@ const GRASS_LIGHT = "#c2cdac";
 const GRASS_DARK = "#a3b18a";
 
 const GROW_MS = 450;
+
+/**
+ * The gardener visits on her own clock, deliberately out of step with the
+ * breeze: 23s against the wind's 9s, so the two never fall into a pattern the
+ * eye can predict. She walks in from the near edge, waters whatever is growing
+ * at her chosen spot, then wanders off the way she came.
+ */
+const VISIT_PERIOD_MS = 23000;
+const FIRST_VISIT_MS = 9000;
+const WALK_MS = 2600;
+const WATER_MS = 3400;
+
+type Gardener = {
+  phase: "away" | "arriving" | "watering" | "leaving";
+  /** Depth of the clump being watered. */
+  t: number;
+  fromX: number;
+  toX: number;
+  startedAt: number;
+  /** Which way she faces, so the sprite can be mirrored. */
+  flip: boolean;
+};
 
 
 type Plant = {
@@ -206,6 +231,61 @@ function drawFence(g: Graphics, plane: PlaneId) {
         sinceLastPost = 0;
       }
     }
+  }
+}
+
+/** Blit a bitmap, optionally mirrored, with no growth or lean. */
+function drawFigure(
+  g: Graphics,
+  item: { w: number; h: number; rows: string[]; palette: Record<string, string> },
+  originX: number,
+  originY: number,
+  flip: boolean,
+) {
+  for (let ry = 0; ry < item.h; ry++) {
+    const line = item.rows[ry];
+    for (let rx = 0; rx < item.w; rx++) {
+      const colour = item.palette[line[rx]];
+      if (!colour) continue;
+      const col = flip ? item.w - 1 - rx : rx;
+      g.rect(originX + col * UNIT, originY + ry * UNIT, UNIT, UNIT).fill(colour);
+    }
+  }
+}
+
+/** The gardener, and the water she is pouring. */
+function drawGardener(g: Graphics, gardener: Gardener, now: number) {
+  if (gardener.phase === "away") return;
+
+  const elapsed = now - gardener.startedAt;
+  let x = gardener.toX;
+  let sprite = GARDENER_WATER;
+  let flip = gardener.flip;
+
+  if (gardener.phase === "arriving" || gardener.phase === "leaving") {
+    const progress = Math.min(1, elapsed / WALK_MS);
+    x = gardener.fromX + (gardener.toX - gardener.fromX) * progress;
+    // Alternate the two walk frames to suggest footsteps.
+    sprite = GARDENER_WALK[Math.floor(elapsed / 180) % 2];
+  }
+
+  const originX = Math.round(x - (sprite.w * UNIT) / 2);
+  const originY = Math.round(yAt(gardener.t) - sprite.h * UNIT);
+  drawFigure(g, sprite, originX, originY, flip);
+
+  if (gardener.phase !== "watering") return;
+
+  // Water falls from the spout toward the soil, each drop on its own cycle.
+  const spoutX = Math.round(x + (flip ? -1 : 1) * 7);
+  const spoutY = originY + 6 * UNIT;
+  const groundY = Math.round(yAt(gardener.t));
+  for (let i = 0; i < 5; i++) {
+    const cycle = (elapsed / 260 + i * 0.37) % 1;
+    const dropY = spoutY + (groundY - spoutY) * cycle;
+    if (dropY >= groundY) continue;
+    g.rect(spoutX + (i % 2) * UNIT, Math.round(dropY), UNIT, UNIT).fill(
+      WATER_DROP,
+    );
   }
 }
 
@@ -491,6 +571,81 @@ export function GardenCanvas({
 
       plants.push(...seedGarden(performance.now(), plane));
 
+      const gardener: Gardener = {
+        phase: "away",
+        t: 0.5,
+        fromX: 0,
+        toX: 0,
+        startedAt: 0,
+        flip: false,
+      };
+      let nextVisit = performance.now() + FIRST_VISIT_MS;
+
+      /** Send her to whatever is growing, favouring the densest spot. */
+      const beginVisit = (now: number) => {
+        const grown = plants.filter((p) => p.bush === undefined);
+        if (grown.length === 0) return false;
+
+        // Count neighbours so she walks to a clump rather than a lone stem.
+        let best = grown[0];
+        let bestScore = -1;
+        for (const candidate of grown) {
+          const score = grown.filter(
+            (other) =>
+              Math.abs(other.x - candidate.x) < 22 &&
+              Math.abs(other.t - candidate.t) < 0.2,
+          ).length;
+          if (score > bestScore) {
+            bestScore = score;
+            best = candidate;
+          }
+        }
+
+        const edges = edgesAt(best.t, plane);
+        // Stand on whichever side has room, facing the flowers.
+        const fromLeft = best.x - edges.left > edges.right - best.x;
+        gardener.t = best.t;
+        gardener.toX = best.x + (fromLeft ? -13 : 13);
+        gardener.fromX = fromLeft ? edges.left - 16 : edges.right + 16;
+        gardener.flip = !fromLeft;
+        gardener.phase = "arriving";
+        gardener.startedAt = now;
+        return true;
+      };
+
+      const stepGardener = (now: number) => {
+        const elapsed = now - gardener.startedAt;
+        switch (gardener.phase) {
+          case "away":
+            if (now >= nextVisit && beginVisit(now)) return;
+            if (now >= nextVisit) nextVisit = now + VISIT_PERIOD_MS;
+            return;
+          case "arriving":
+            if (elapsed >= WALK_MS) {
+              gardener.phase = "watering";
+              gardener.startedAt = now;
+            }
+            return;
+          case "watering":
+            if (elapsed >= WATER_MS) {
+              gardener.phase = "leaving";
+              gardener.startedAt = now;
+              // Retrace her steps.
+              const back = gardener.fromX;
+              gardener.fromX = gardener.toX;
+              gardener.toX = back;
+              gardener.flip = !gardener.flip;
+            }
+            return;
+          case "leaving":
+            if (elapsed >= WALK_MS) {
+              gardener.phase = "away";
+              nextVisit = now + VISIT_PERIOD_MS;
+            }
+            return;
+        }
+      };
+
       const ground = new Graphics();
       const flowersLayer = new Graphics();
       scene.addChild(ground, flowersLayer);
@@ -562,7 +717,10 @@ export function GardenCanvas({
       canvas.addEventListener("pointerdown", onTouch);
 
       instance.ticker.add(() => {
-        drawPlants(flowersLayer, plants, performance.now());
+        const now = performance.now();
+        stepGardener(now);
+        drawPlants(flowersLayer, plants, now);
+        drawGardener(flowersLayer, gardener, now);
       });
 
       // Cleanup for the listener rides along with destroy() below.

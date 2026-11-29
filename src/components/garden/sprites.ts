@@ -326,3 +326,78 @@ export const BUSHES: Bitmap[] = [
 export function bitmapColour(item: Bitmap, ch: string): string | null {
   return item.palette[ch] ?? null;
 }
+
+/**
+ * The gardener, who wanders in now and then to water a clump.
+ *
+ *   h straw hat   s skin   c overalls   b boots   w watering can
+ */
+const GARDENER_PALETTE = {
+  h: "#d9a441",
+  s: "#e8b58c",
+  c: "#5b7fa8",
+  b: "#6b4a2f",
+  w: "#9aa7b5",
+};
+
+/** Two walk frames, alternated, plus a pose holding the can out to water. */
+export const GARDENER_WALK: Bitmap[] = [
+  {
+    name: "Walk 1",
+    w: 7,
+    h: 10,
+    rows: [
+      "..hhh..",
+      ".hhhhh.",
+      "..sss..",
+      "..sss..",
+      ".ccccc.",
+      ".ccccc.",
+      ".cc.cc.",
+      "..c.c..",
+      "..c.c..",
+      ".b...b.",
+    ],
+    palette: GARDENER_PALETTE,
+  },
+  {
+    name: "Walk 2",
+    w: 7,
+    h: 10,
+    rows: [
+      "..hhh..",
+      ".hhhhh.",
+      "..sss..",
+      "..sss..",
+      ".ccccc.",
+      ".ccccc.",
+      ".cc.cc.",
+      "..c.c..",
+      ".c...c.",
+      "b.....b",
+    ],
+    palette: GARDENER_PALETTE,
+  },
+];
+
+export const GARDENER_WATER: Bitmap = {
+  name: "Watering",
+  w: 9,
+  h: 10,
+  rows: [
+    "..hhh....",
+    ".hhhhh...",
+    "..sss....",
+    "..sss....",
+    ".ccccc...",
+    ".ccccccww",
+    ".cc.cc.ww",
+    "..c.c....",
+    "..c.c....",
+    ".b...b...",
+  ],
+  palette: GARDENER_PALETTE,
+};
+
+/** Falling water, drawn as loose pixels under the can's spout. */
+export const WATER_DROP = "#8ec5e6";
