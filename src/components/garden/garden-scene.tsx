@@ -78,7 +78,7 @@ export function GardenScene() {
   return (
     <div
       id="garden"
-      className="relative z-10 mx-auto w-full max-w-rail px-4 pb-8 sm:px-6 lg:absolute lg:right-0 lg:bottom-0 lg:mx-0 lg:w-[min(58%,660px)] lg:max-w-none lg:px-0 lg:pb-0"
+      className="relative z-10 mx-auto hidden w-full max-w-rail px-4 pb-8 sm:block sm:px-6 lg:absolute lg:bottom-0 lg:mx-0 lg:w-[46%] lg:max-w-none lg:px-0 lg:pb-0 lg:right-[max(0px,calc((100vw-1248px)/2))] xl:w-[min(58%,660px)]"
     >
       {/*
         A signpost naming the garden, standing on the control slab. Both are

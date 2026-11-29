@@ -8,7 +8,7 @@ export function Hero() {
   // phase holds at any viewport height. Pinning the height rather than padding
   // to it means small content changes cannot knock the rhythm off the grid.
   return (
-    <div className="pointer-events-auto relative min-h-[528px] max-w-[560px] [@media(max-height:800px)]:min-h-[432px]">
+    <div className="pointer-events-auto relative min-h-[528px] max-w-[560px] lg:max-w-[420px] xl:max-w-[560px] [@media(max-height:800px)]:min-h-[432px]">
         {/*
           Outer box is 118px at the design height and shrinks with the viewport.
           The leaf keeps Figma's crop as percentages of that box — 244/118 and
